@@ -13,6 +13,8 @@ defmodule EchoWeb.AIConversationController do
         "max_output_tokens",
         "thinking_enabled",
         "thinking_budget",
+        "thinking_level",
+        "image_config",
         "tools",
         "response_modalities",
         "model",
@@ -98,16 +100,16 @@ defmodule EchoWeb.AIConversationController do
     end
   end
 
-  def editor(conn, _params) do
-    start_preset(conn, Presets.editor())
+  def editor(conn, params) do
+    start_preset(conn, Presets.editor(params))
   end
 
   def skill_builder(conn, _params) do
     start_preset(conn, Presets.skill_builder())
   end
 
-  def photographer(conn, _params) do
-    start_preset(conn, Presets.photographer())
+  def photographer(conn, params) do
+    start_preset(conn, Presets.photographer(params))
   end
 
   defp start_preset(conn, opts) do

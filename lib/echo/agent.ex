@@ -202,6 +202,8 @@ defmodule Echo.Agent do
       "max_output_tokens" => opt(opts, :max_output_tokens, "max_output_tokens"),
       "thinking_enabled" => opt(opts, :thinking_enabled, "thinking_enabled"),
       "thinking_budget" => opt(opts, :thinking_budget, "thinking_budget"),
+      "thinking_level" => opt(opts, :thinking_level, "thinking_level"),
+      "image_config" => opt(opts, :image_config, "image_config"),
       "tools" => opt(opts, :tools, "tools"),
       "model" => opt(opts, :model, "model"),
       "response_modalities" => opt(opts, :response_modalities, "response_modalities"),

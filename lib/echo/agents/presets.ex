@@ -54,15 +54,14 @@ defmodule Echo.Agents.Presets do
     new line should take; the existing line there and everything below it moves
     down. The `lines` you supply must not carry a gutter.
 
-  These tools return no result to you: the author reviews every suggestion in the
-  editor and accepts or rejects it there. So a tool call ends your turn — say what
-  you changed and why, in a sentence or two, in the same reply as the call, and do
-  not wait for a tool result.
+  The author reviews every suggestion in the editor and accepts or rejects it
+  there. Say what you changed and why, in a sentence or two, in the same reply
+  as the tool call. On later turns, the client may send a `functionResponse`
+  reporting which suggestions were accepted, rejected, or failed to match, along
+  with an updated line-numbered copy of the post whenever the document changed.
 
-  If the text you meant to replace is not in the document as you remember it, say
-  so and ask the author for the current wording rather than guessing. The copy you
-  were given is a snapshot from the start of the conversation and the author may
-  have kept typing since.
+  If the text you meant to replace is not in the latest document copy you were
+  given, say so and ask the author for the current wording rather than guessing.
   </tools>
 
   <research>
@@ -162,30 +161,80 @@ defmodule Echo.Agents.Presets do
   </constraints>
   """
 
+  @editor_models ~w(gemini-4-hydrogen gemini-4-neon gemini-4-carbon gemini-4-argon)
+  @thinking_levels ~w(minimal low medium high)
+  @photographer_models ~w(gemini-nano-banana-3 gemini-nano-banana-2.1 gemini-3-pro-image)
+  @aspect_ratios ~w(16:9 3:2 4:3 1:1 9:16 21:9)
+  @image_sizes ~w(1K 2K 4K)
+
   @doc """
-  Blog editing assistant. Low temperature, document-editing tools, and grounding
-  tools for checking claims on request.
+  Blog editing assistant. Runs on Gemini 4 with configurable thinking level,
+  document-editing tools, and grounding tools for checking claims on request.
   """
-  def editor do
+  def editor(params \\ %{}) when is_map(params) do
+    model =
+      case params["model"] do
+        m when m in @editor_models -> m
+        _ -> "gemini-4-neon"
+      end
+
+    default_level =
+      case model do
+        "gemini-4-hydrogen" -> "low"
+        "gemini-4-carbon" -> "high"
+        _ -> "medium"
+      end
+
+    thinking_level =
+      case params["thinking_level"] do
+        level when level in @thinking_levels -> level
+        _ -> default_level
+      end
+
     %{
       "system_prompt" => @editor_prompt,
-      "temperature" => 0.1,
+      "model" => model,
+      "temperature" => 1.0,
+      "thinking_enabled" => true,
+      "thinking_level" => thinking_level,
       "tools" => @editor_tools
     }
   end
 
   @doc """
-  Visual direction assistant. Runs on an image-capable model and may return
-  inline image data alongside text.
+  Visual direction assistant. Runs on a Gemini image-capable model (Nano Banana 3
+  by default) and may return inline image data alongside text.
 
   Declares no tools at all — image models cannot call them.
   """
-  def photographer do
+  def photographer(params \\ %{}) when is_map(params) do
+    model =
+      case params["model"] do
+        m when m in @photographer_models -> m
+        _ -> "gemini-nano-banana-3"
+      end
+
+    aspect_ratio =
+      case params["aspect_ratio"] do
+        ratio when ratio in @aspect_ratios -> ratio
+        _ -> "16:9"
+      end
+
+    image_config =
+      %{"aspectRatio" => aspect_ratio}
+      |> then(fn cfg ->
+        case params["image_size"] do
+          size when size in @image_sizes -> Map.put(cfg, "imageSize", size)
+          _ -> cfg
+        end
+      end)
+
     %{
       "system_prompt" => @photographer_prompt,
       "temperature" => 0.7,
       "response_modalities" => ["TEXT", "IMAGE"],
-      "model" => "gemini-3-pro-image-preview"
+      "model" => model,
+      "image_config" => image_config
     }
   end
 

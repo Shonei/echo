@@ -99,7 +99,7 @@ config :echo, :auth,
   secret: "secret"
 
 config :echo, Echo.Agents.Providers.Gemini,
-  model: "gemini-3.1-pro-preview",
+  model: "gemini-4-neon",
   log_debug_body: true
 
 config :echo, Echo.Agents.Providers.OpenRouter, log_debug_body: true

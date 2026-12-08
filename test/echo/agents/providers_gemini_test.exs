@@ -65,6 +65,15 @@ defmodule Echo.Agents.Providers.GeminiTest do
       refute Map.has_key?(payload, :tools)
       refute Map.has_key?(payload, :toolConfig)
       assert payload.generationConfig.responseModalities == ["TEXT", "IMAGE"]
+      assert payload.generationConfig.imageConfig == %{aspectRatio: "16:9"}
+    end
+
+    test "includes thinkingLevel in thinkingConfig for Gemini 4 editor preset" do
+      opts = Presets.editor() |> Enum.map(fn {key, value} -> {String.to_atom(key), value} end)
+
+      payload = Gemini.build_payload(@contents, opts)
+
+      assert payload.generationConfig.thinkingConfig == %{thinkingLevel: "medium"}
     end
   end
 

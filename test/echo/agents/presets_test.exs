@@ -4,8 +4,23 @@ defmodule Echo.Agents.PresetsTest do
   alias Echo.Agents.Presets
 
   describe "editor/0" do
-    test "runs cold so edits stay faithful to the author's text" do
-      assert Presets.editor()["temperature"] == 0.1
+    test "defaults to Gemini 4 Neon with medium thinking and temperature 1.0" do
+      preset = Presets.editor()
+
+      assert preset["model"] == "gemini-4-neon"
+      assert preset["temperature"] == 1.0
+      assert preset["thinking_enabled"] == true
+      assert preset["thinking_level"] == "medium"
+    end
+
+    test "allows choosing a Gemini 4 model and thinking level" do
+      fast = Presets.editor(%{"model" => "gemini-4-hydrogen"})
+      assert fast["model"] == "gemini-4-hydrogen"
+      assert fast["thinking_level"] == "low"
+
+      deep = Presets.editor(%{"model" => "gemini-4-carbon", "thinking_level" => "high"})
+      assert deep["model"] == "gemini-4-carbon"
+      assert deep["thinking_level"] == "high"
     end
 
     test "declares the tool argument names the blogs client reads" do
@@ -50,11 +65,19 @@ defmodule Echo.Agents.PresetsTest do
   end
 
   describe "photographer/0" do
-    test "runs on an image-capable model and may answer with images" do
+    test "runs on Nano Banana 3 with 16:9 imageConfig and may answer with images" do
       preset = Presets.photographer()
 
-      assert preset["model"] == "gemini-3-pro-image-preview"
+      assert preset["model"] == "gemini-nano-banana-3"
       assert preset["response_modalities"] == ["TEXT", "IMAGE"]
+      assert preset["image_config"] == %{"aspectRatio" => "16:9"}
+    end
+
+    test "allows choosing a photographer model and aspect ratio" do
+      preset = Presets.photographer(%{"model" => "gemini-nano-banana-2.1", "aspect_ratio" => "1:1"})
+
+      assert preset["model"] == "gemini-nano-banana-2.1"
+      assert preset["image_config"] == %{"aspectRatio" => "1:1"}
     end
   end
 

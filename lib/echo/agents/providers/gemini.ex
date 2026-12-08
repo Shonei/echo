@@ -306,14 +306,8 @@ defmodule Echo.Agents.Providers.Gemini do
       |> maybe_put(:temperature, opts[:temperature])
       |> maybe_put(:maxOutputTokens, opts[:max_output_tokens])
       |> maybe_put(:responseModalities, opts[:response_modalities])
-
-    config =
-      if opts[:thinking_enabled] do
-        thinking_config = %{} |> maybe_put(:thinkingBudget, opts[:thinking_budget])
-        Map.put(config, :thinkingConfig, thinking_config)
-      else
-        config
-      end
+      |> maybe_put_image_config(opts[:image_config])
+      |> maybe_put_thinking_config(opts)
 
     if map_size(config) > 0 do
       Map.put(payload, :generationConfig, config)
@@ -321,6 +315,42 @@ defmodule Echo.Agents.Providers.Gemini do
       payload
     end
   end
+
+  defp maybe_put_thinking_config(config, opts) do
+    thinking_level = opts[:thinking_level]
+    thinking_budget = opts[:thinking_budget]
+
+    if opts[:thinking_enabled] || not is_nil(thinking_level) do
+      thinking_config =
+        %{}
+        |> maybe_put(:thinkingLevel, thinking_level)
+        |> maybe_put(:thinkingBudget, thinking_budget)
+
+      Map.put(config, :thinkingConfig, thinking_config)
+    else
+      config
+    end
+  end
+
+  defp maybe_put_image_config(config, nil), do: config
+
+  defp maybe_put_image_config(config, image_config) when is_map(image_config) do
+    aspect_ratio = image_config["aspectRatio"] || image_config["aspect_ratio"] || image_config[:aspect_ratio]
+    image_size = image_config["imageSize"] || image_config["image_size"] || image_config[:image_size]
+
+    normalized =
+      %{}
+      |> maybe_put(:aspectRatio, aspect_ratio)
+      |> maybe_put(:imageSize, image_size)
+
+    if map_size(normalized) > 0 do
+      Map.put(config, :imageConfig, normalized)
+    else
+      config
+    end
+  end
+
+  defp maybe_put_image_config(config, _), do: config
 
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)

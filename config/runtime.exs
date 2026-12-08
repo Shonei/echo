@@ -10,7 +10,7 @@ import Config
 # Configure Gemini API
 config :echo, Echo.Agents.Providers.Gemini,
   api_key: System.get_env("GEMINI_API_KEY"),
-  model: System.get_env("GEMINI_MODEL") || "gemini-3.1-pro-preview"
+  model: System.get_env("GEMINI_MODEL") || "gemini-4-neon"
 
 # OpenRouter fronts hundreds of models, so there is deliberately no default
 # one — a conversation on this provider must name its own.

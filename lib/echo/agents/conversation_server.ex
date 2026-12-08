@@ -95,6 +95,8 @@ defmodule Echo.Agents.ConversationServer do
               max_output_tokens: record.max_output_tokens,
               thinking_enabled: record.thinking_enabled || false,
               thinking_budget: record.thinking_budget,
+              thinking_level: record.thinking_level,
+              image_config: record.image_config,
               tools: record.tools,
               model: record.model,
               response_modalities: record.response_modalities,
@@ -140,6 +142,8 @@ defmodule Echo.Agents.ConversationServer do
       tools: convo.tools,
       thinking_enabled: convo.thinking_enabled,
       thinking_budget: convo.thinking_budget,
+      thinking_level: convo.thinking_level,
+      image_config: convo.image_config,
       response_modalities: convo.response_modalities,
       model: convo.model,
       deadline: System.monotonic_time(:millisecond) + @turn_budget_ms

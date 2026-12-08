@@ -7,11 +7,13 @@ defmodule EchoWeb.AgentChatController do
   alias Echo.Agent, as: AgentDB
 
   @models [
-    {"Gemini 3.1 Pro Preview", "gemini-3.1-pro-preview"},
-    {"Gemini 3.7 Flash", "gemini-3.7-flash"},
-    {"Gemini 3 Pro Image Preview", "gemini-3-pro-image-preview"},
-    {"Gemini 2.5 Pro", "gemini-2.5-pro"},
-    {"Gemini 2.5 Flash", "gemini-2.5-flash"}
+    {"Gemini 4 Neon", "gemini-4-neon"},
+    {"Gemini 4 Hydrogen (Fast)", "gemini-4-hydrogen"},
+    {"Gemini 4 Carbon (Deep)", "gemini-4-carbon"},
+    {"Gemini 4 Argon", "gemini-4-argon"},
+    {"Nano Banana 3 (Image)", "gemini-nano-banana-3"},
+    {"Nano Banana 2.1 (Fast Image)", "gemini-nano-banana-2.1"},
+    {"Gemini 3 Pro Image", "gemini-3-pro-image"}
   ]
 
   @providers [

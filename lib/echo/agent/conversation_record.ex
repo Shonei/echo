@@ -20,6 +20,8 @@ defmodule Echo.Agent.ConversationRecord do
     field :max_output_tokens, :integer
     field :thinking_enabled, :boolean, default: false
     field :thinking_budget, :integer
+    field :thinking_level, :string
+    field :image_config, :map
     field :tools, {:array, :map}
     field :model, :string
     field :response_modalities, {:array, :string}
@@ -49,6 +51,8 @@ defmodule Echo.Agent.ConversationRecord do
       :max_output_tokens,
       :thinking_enabled,
       :thinking_budget,
+      :thinking_level,
+      :image_config,
       :tools,
       :model,
       :response_modalities,

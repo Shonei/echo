@@ -8,6 +8,8 @@ defmodule Echo.Agents.Conversation do
             max_output_tokens: nil,
             thinking_enabled: false,
             thinking_budget: nil,
+            thinking_level: nil,
+            image_config: nil,
             tools: nil,
             # Resolved once at `init/1` into `Echo.Agents.Tool` structs.
             toolset: [],
