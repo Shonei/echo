@@ -130,6 +130,50 @@ defmodule Echo.UnoChess.Rules do
   end
 
   @doc """
+  Can the king be made safe using at most this many graveyard drops?
+
+  A drop can only add a blocker. For each checking slider, try a legal
+  interposition and check the remaining attacks with one fewer piece.
+  The rays to the king are disjoint, so any legal square on this ray
+  works equally well for a given piece. Short-range checks cannot be blocked.
+  """
+  @spec safe_with_drops?(Board.t(), Board.color(), [Board.kind()], non_neg_integer()) ::
+          boolean()
+  def safe_with_drops?(board, color, pieces, charges) do
+    king = king_square!(board, color)
+    enemy = opposite(color)
+
+    attacker =
+      Enum.find(Board.pieces(board, enemy), fn {from, kind} ->
+        attacks?(board, enemy, kind, from, king)
+      end)
+
+    case attacker do
+      nil ->
+        true
+
+      {from, kind} when kind in [:rook, :bishop, :queen] and charges > 0 ->
+        squares = between(from, king)
+
+        pieces
+        |> Enum.uniq()
+        |> Enum.any?(fn piece ->
+          block = Enum.find(squares, &match?({:ok, _}, apply_drop(board, color, piece, &1)))
+
+          if block do
+            {:ok, next} = apply_drop(board, color, piece, block)
+            safe_with_drops?(next, color, List.delete(pieces, piece), charges - 1)
+          else
+            false
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  @doc """
   Every geometrically legal move for `color`, including moves that leave the king in check.
   """
   @spec pseudo_legal_moves(Board.t(), Board.color()) :: [Move.t()]

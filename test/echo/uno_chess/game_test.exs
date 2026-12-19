@@ -62,6 +62,53 @@ defmodule Echo.UnoChess.GameTest do
       assert game.deck == [:reverse]
     end
 
+    test "unusable restore in check can be replaced, including on replay" do
+      board = Board.from_diagram(@in_check)
+      deck = [{:restore, 2}, :reverse, {:move, 1}]
+      game = Game.new(board: board, deck: deck)
+      {:ok, game, first} = Game.apply(game, {:draw, :white})
+      assert Game.can_redraw?(game)
+      assert {:error, :not_your_turn} = Game.apply(game, {:draw, :black})
+      assert {:error, :king_in_check} = Game.apply(game, {:end_turn, :white})
+      {:ok, game, second} = Game.apply(game, {:draw, :white})
+      assert game.card == nil and game.remaining == 0
+      assert game.discard == [:reverse, {:restore, 2}]
+      {:ok, game, third} = Game.apply(game, {:draw, :white})
+      assert game.card == {:move, 1}
+      assert {:ok, ^game} = Game.restore(board, deck, first ++ second ++ third)
+      {:ok, game, _} = Game.apply(game, {:move, :white, "e1-d2"})
+      assert {:ok, %{turn: :black}, _} = Game.apply(game, {:end_turn, :white})
+    end
+
+    test "a usable restore cannot be rerolled by wasting a blocker" do
+      game = drawn(:white, [{:restore, 2}], @in_check, graveyard: %{white: [:rook]})
+      refute Game.can_redraw?(game)
+      assert {:error, :card_already_drawn} = Game.apply(game, {:draw, :white})
+      {:ok, game, _} = Game.apply(game, {:drop, :white, :rook, "a2"})
+      refute Game.can_redraw?(game)
+      {:ok, game, _} = Game.apply(game, {:undo, :white})
+      {:ok, game, _} = Game.apply(game, {:drop, :white, :rook, "c1"})
+      assert {:ok, _, _} = Game.apply(game, {:end_turn, :white})
+    end
+
+    test "revives respect pawn restrictions, multiple checks and the charge limit" do
+      game = drawn(:white, [{:restore, 2}], @in_check, graveyard: %{white: [:pawn]})
+      assert Game.can_redraw?(game)
+      double = Board.from_diagram(@in_check) |> Board.put("h4", {:black, :bishop})
+      refute Echo.UnoChess.Rules.safe_with_drops?(double, :white, [:rook, :pawn], 1)
+      refute Echo.UnoChess.Rules.safe_with_drops?(double, :white, [:rook], 2)
+      assert Echo.UnoChess.Rules.safe_with_drops?(double, :white, [:rook, :pawn], 2)
+      knight = Board.put(double, "f3", {:black, :knight})
+      refute Echo.UnoChess.Rules.safe_with_drops?(knight, :white, [:rook, :rook, :rook], 4)
+    end
+
+    test "no free redraw when safe, even with an empty graveyard" do
+      game = drawn(:white, [{:restore, 4}])
+      refute Game.can_redraw?(game)
+      assert {:error, :card_already_drawn} = Game.apply(game, {:draw, :white})
+      assert {:ok, _, _} = Game.apply(game, {:end_turn, :white})
+    end
+
     test "reverse is discarded and the same player draws again" do
       game = Game.new(deck: [:reverse, {:move, 1}])
 

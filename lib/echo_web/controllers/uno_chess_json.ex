@@ -61,6 +61,7 @@ defmodule EchoWeb.UnoChessJSON do
       card: encode_card(state.card),
       remaining: state.remaining,
       can_undo: state.history != [],
+      can_redraw: Engine.can_redraw?(state),
       can_end_turn:
         state.turn != nil and match?({:ok, _, _}, Engine.apply(state, {:end_turn, state.turn})),
       in_check: %{

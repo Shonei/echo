@@ -59,7 +59,7 @@ defmodule Echo.UnoChess.Game do
 
   The color is who is asking, and it has to be the side to move.
 
-    * `{:draw, color}` — take the next card. Legal only when no card is held.
+    * `{:draw, color}` — take the next card. Requires an empty hand or an unusable restore while in check.
     * `{:move, color, "e2-e4"}` — one sub-move while holding a Move card.
     * `{:drop, color, :queen, "d4"}` — place one graveyard piece while holding a Restore card.
     * `{:undo, color}` — take back the latest sub-move or drop. One call undoes one action.
@@ -235,25 +235,38 @@ defmodule Echo.UnoChess.Game do
   defp command_color({:end_turn, color}), do: color
   defp command_color(_command), do: :error
 
-  defp transition(%__MODULE__{card: card}, {:draw, _color}) when card != nil do
-    {:error, :card_already_drawn}
+  @doc """
+  Allows a replacement only if the original restore cannot get out of check.
+  Undo any staged drops first so a bad choice cannot earn a free redraw.
+  """
+  @spec can_redraw?(t()) :: boolean()
+  def can_redraw?(%__MODULE__{status: :active, card: {:restore, n}, history: []} = game) do
+    not Rules.safe_with_drops?(game.board, game.turn, game.graveyard[game.turn], n)
   end
 
+  def can_redraw?(_game), do: false
+
   defp transition(game, {:draw, color}) do
-    case take_card(game) do
-      {:ok, :reverse, deck, discard} ->
-        game = %{game | deck: deck, discard: [:reverse | discard]}
-        {:ok, game, [{:card_drawn, color, :reverse}]}
+    if is_nil(game.card) or can_redraw?(game) do
+      # Take the replacement before discarding, even on a deck refill.
+      with {:ok, card, deck, discard} <- take_card(game) do
+        discard = if game.card, do: [game.card | discard], else: discard
 
-      {:ok, {type, n} = card, deck, discard} when type in [:move, :restore] ->
-        game = %{game | deck: deck, discard: discard, card: card, remaining: n}
-        {:ok, game, [{:card_drawn, color, card}]}
+        case card do
+          :reverse ->
+            game = %{game | deck: deck, discard: [:reverse | discard], card: nil, remaining: 0}
+            {:ok, game, [{:card_drawn, color, :reverse}]}
 
-      {:ok, _card, _deck, _discard} ->
-        {:error, :invalid_card}
+          {type, n} when type in [:move, :restore] ->
+            game = %{game | deck: deck, discard: discard, card: card, remaining: n}
+            {:ok, game, [{:card_drawn, color, card}]}
 
-      {:error, reason} ->
-        {:error, reason}
+          _ ->
+            {:error, :invalid_card}
+        end
+      end
+    else
+      {:error, :card_already_drawn}
     end
   end
 
